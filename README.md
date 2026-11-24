@@ -1,9 +1,29 @@
-# Linux Monitor & Window Hotkeys
+# Linux Monitor & Window Hotkeys — GNOME monitor and tiling shortcuts
 
-> Part of [installation_scripts](https://github.com/mikaeltorni/installation_scripts) — a standalone **GNOME Shell extension** that moves the focused window to a numbered monitor, tiles it to screen halves, and exposes a D-Bus tiling interface. Tested on Ubuntu 24.04.4 LTS (GNOME 46, Wayland).
+Linux Monitor & Window Hotkeys is a GNOME monitor and tiling shortcuts extension for users
+who move windows between displays, screen halves, and workspaces.
 
-Standalone installer for the `monitor-window-hotkeys@local` GNOME Shell
-extension. It provides keyboard shortcuts to:
+[![Last commit: 2026-11-14](docs/badges/last-commit.svg)](https://github.com/mikaeltorni/linux_monitor_window_hotkeys/commits/feat/super-up-only-tile) [![Commits in 30 days: 9 as of 2026-11-25](docs/badges/commit-activity.svg)](https://github.com/mikaeltorni/linux_monitor_window_hotkeys/graphs/commit-activity) [![Open issues: 0 as of 2026-11-25](docs/badges/issues.svg)](https://github.com/mikaeltorni/linux_monitor_window_hotkeys/issues)
+
+Activity snapshot from GitHub’s default branch on 2026-11-25.
+
+[Installation](#install) · [Options](#options) · [Component contract](#component-contract) · [Tests](#tests) · [MIT license](LICENSE.md)
+
+## Quick start
+
+Run as the desktop user with GNOME Shell and the listed build prerequisites.
+
+```bash
+bash install.sh --list-components
+bash install.sh --select monitor_window_hotkeys
+bash install.sh --detect
+```
+
+The Ubuntu 24.04.5 GNOME 46 X11 workstation VM detected the installed extension and confirmed it was active.
+
+[Installation Scripts](https://github.com/mikaeltorni/installation_scripts) can also run this installer as part of the Ubuntu setup chain.
+
+The `monitor-window-hotkeys@local` GNOME Shell extension provides shortcuts to:
 
 - **move the focused window to a numbered monitor** (up to 6 monitors; the first
   three ship defaults, the fourth is prompted/assignable),
