@@ -15,19 +15,20 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def _run(args, home, extra_env=None):
-    common = subprocess.check_output(
-        ["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
-        cwd=ROOT, text=True,
-    ).strip()
-    framework = Path(common).parent.parent / "linux_installation_scripts_functions"
-    env = {"ISC_FUNCTIONS_DIR": str(framework), "HOME": str(home), "TARGET_HOME": str(home), "PATH": "/usr/bin:/bin"}
-    if extra_env:
-        env.update(extra_env)
-    return subprocess.run(
+def _run(args, home):
+    """Run the installer with bundled support and isolated settings.
+
+    Parameters: args - public installer arguments; home - temporary target home.
+    Returns: the completed installer process with captured streams.
+    """
+    print(f"args={args}, home={home}")
+    env = {"HOME": str(home), "TARGET_HOME": str(home), "PATH": "/usr/bin:/bin"}
+    result = subprocess.run(
         ["bash", str(ROOT / "install.sh"), *args],
         cwd=ROOT, env=env, text=True, capture_output=True, check=False,
     )
+    print(result)
+    return result
 
 
 def test_list_components_is_side_effect_free_and_tab_separated(tmp_path):
