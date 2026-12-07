@@ -1,5 +1,7 @@
 # Linux Monitor & Window Hotkeys — GNOME monitor and tiling shortcuts
 
+This repository is part of [Mt_stack](https://github.com/mikaeltorni/mt_stack), a collection of independent Linux setup projects.
+
 Linux Monitor & Window Hotkeys is a GNOME monitor and tiling shortcuts extension for users
 who move windows between displays, screen halves, and workspaces.
 
