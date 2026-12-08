@@ -15,8 +15,17 @@ who move windows between displays, screen halves, and workspaces.
 
 Run as the desktop user with GNOME Shell and the listed build prerequisites.
 
+Clone the repository and list its installer components:
+
 ```bash
+git clone https://github.com/mikaeltorni/linux_monitor_window_hotkeys.git
+cd linux_monitor_window_hotkeys
 bash install.sh --list-components
+```
+
+Install the extension for the current desktop user and check the result:
+
+```bash
 bash install.sh --select monitor_window_hotkeys
 bash install.sh --detect
 ```
