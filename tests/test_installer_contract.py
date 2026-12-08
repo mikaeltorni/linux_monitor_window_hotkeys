@@ -8,6 +8,7 @@ than ad-hoc log functions.
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -103,3 +104,117 @@ install_monitor_extension_core
     installed = tmp_path / ".local/share/gnome-shell/extensions/monitor-window-hotkeys@local"
     assert (installed / "extension.js").read_bytes() == (ROOT / "extension.js").read_bytes()
     assert (installed / "schemas/gschemas.compiled").is_file()
+
+
+def test_lib_routes_both_write_sites_through_due_write_disable_user_extensions():
+    """install/uninstall must not write disable-user-extensions directly.
+
+    Parameters: none.
+    Returns: None.
+    """
+    print("parameters=none")
+    lib = (ROOT / "lib" / "monitor_hotkeys.sh").read_text(encoding="utf-8")
+    assert "DISABLE_USER_EXTENSIONS" in lib
+    assert "due_write_disable_user_extensions() {" in lib
+    for fn in ("install_monitor_extension_core() {", "uninstall_monitor_window_hotkeys() {"):
+        body = lib[lib.index(fn):]
+        body = body[: body.index("\n}\n")]
+        assert "due_write_disable_user_extensions" in body, fn
+        direct = [
+            line
+            for line in body.splitlines()
+            if "gsettings set" in line and "disable-user-extensions" in line
+        ]
+        assert direct == [], f"{fn} must not write the key directly: {direct}"
+    print(None)
+
+
+def test_disable_user_extensions_env_option_gates_the_write(tmp_path):
+    """unset/on writes, off skips with a log line, invalid is rejected with 2.
+
+    Parameters: tmp_path - pytest temp dir for the isolated home and logs.
+    Returns: None.
+    """
+    print(f"parameters={tmp_path}")
+    home = tmp_path / "home"
+    home.mkdir()
+    call_log = tmp_path / "calls.log"
+    call_log.write_text("")
+    log_dir = tmp_path / "logs"
+    script = r'''set -uo pipefail
+SCRIPT_DIR="$1"
+INSTALL_LOG_DIR="$4"
+INSTALL_LOG_FILE="$4/install.log"
+source "$1/lib/bash_logging.sh"
+source "$1/lib/monitor_hotkeys.sh"
+TARGET_HOME="$2"
+TARGET_USER="$(id -un)"
+CALL_LOG="$3"
+run_as_target() { printf '%s\n' "$*" >>"$CALL_LOG"; }
+msg() { :; }
+ensure_mwh_bin() { return 1; }
+
+: >"$CALL_LOG"
+rc=0
+due_write_disable_user_extensions || rc=$?
+printf 'helper_default_rc=%s\n' "$rc"
+printf 'helper_default_writes=%s\n' "$(grep -c 'disable-user-extensions' "$CALL_LOG" || true)"
+
+: >"$CALL_LOG"
+rc=0
+DISABLE_USER_EXTENSIONS=on due_write_disable_user_extensions || rc=$?
+printf 'helper_on_rc=%s\n' "$rc"
+printf 'helper_on_writes=%s\n' "$(grep -c 'disable-user-extensions' "$CALL_LOG" || true)"
+
+: >"$CALL_LOG"
+rc=0
+DISABLE_USER_EXTENSIONS=off due_write_disable_user_extensions || rc=$?
+printf 'helper_off_rc=%s\n' "$rc"
+printf 'helper_off_writes=%s\n' "$(grep -c 'disable-user-extensions' "$CALL_LOG" || true)"
+
+: >"$CALL_LOG"
+rc=0
+DISABLE_USER_EXTENSIONS=bogus due_write_disable_user_extensions || rc=$?
+printf 'helper_bad_rc=%s\n' "$rc"
+printf 'helper_bad_writes=%s\n' "$(grep -c 'disable-user-extensions' "$CALL_LOG" || true)"
+
+: >"$CALL_LOG"
+rc=0
+DISABLE_USER_EXTENSIONS=off uninstall_monitor_window_hotkeys >/dev/null 2>&1 || rc=$?
+printf 'uninstall_off_rc=%s\n' "$rc"
+printf 'uninstall_off_writes=%s\n' "$(grep -c 'disable-user-extensions' "$CALL_LOG" || true)"
+
+: >"$CALL_LOG"
+rc=0
+DISABLE_USER_EXTENSIONS=bogus uninstall_monitor_window_hotkeys >/dev/null 2>&1 || rc=$?
+printf 'uninstall_bad_rc=%s\n' "$rc"
+printf 'uninstall_bad_writes=%s\n' "$(grep -c 'disable-user-extensions' "$CALL_LOG" || true)"
+'''
+    env = os.environ.copy()
+    env.pop("DISABLE_USER_EXTENSIONS", None)
+    result = subprocess.run(
+        ["bash", "-c", script, "test", str(ROOT), str(home), str(call_log), str(log_dir)],
+        capture_output=True,
+        text=True,
+        check=False,
+        env=env,
+    )
+    print(result)
+    assert result.returncode == 0, result.stderr
+    out = result.stdout
+    assert "helper_default_rc=0" in out
+    assert "helper_default_writes=1" in out
+    assert "helper_on_rc=0" in out
+    assert "helper_on_writes=1" in out
+    assert "helper_off_rc=0" in out
+    assert "helper_off_writes=0" in out
+    assert "helper_bad_rc=2" in out
+    assert "helper_bad_writes=0" in out
+    assert "uninstall_off_rc=0" in out
+    assert "uninstall_off_writes=0" in out
+    assert "uninstall_bad_rc=2" in out
+    assert "uninstall_bad_writes=0" in out
+    log_text = (log_dir / "install.log").read_text(encoding="utf-8")
+    assert "DISABLE_USER_EXTENSIONS=off" in log_text
+    assert "invalid DISABLE_USER_EXTENSIONS value 'bogus'" in log_text
+    print(None)
