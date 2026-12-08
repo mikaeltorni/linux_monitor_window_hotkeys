@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: If you use this software, please cite it using the metadata below.
+title: Linux Monitor & Window Hotkeys
+type: software
+authors:
+- given-names: Mikael
+  family-names: Törni
+repository-code: https://github.com/mikaeltorni/linux_monitor_window_hotkeys
+abstract: Linux Monitor & Window Hotkeys is a GNOME monitor and tiling shortcuts extension
+  for users who move windows between displays, screen halves, and workspaces.
+license: MIT
+keywords:
+- gnome-shell-extension
+- keyboard-shortcuts
+- multi-monitor
+- window-tiling
