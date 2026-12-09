@@ -22,6 +22,8 @@
 #   configure_monitor_window_hotkeys       - component entry: core + monitor-move.
 #   detect_monitor_window_hotkeys          - true when the extension is installed.
 #   uninstall_monitor_window_hotkeys       - remove the extension and disable it.
+#   due_write_disable_user_extensions      - write disable-user-extensions=false
+#                                            unless DISABLE_USER_EXTENSIONS=off.
 
 # Default the target user/home at source time so the side-effect-free probe
 # modes (--detect / --uninstall via component_main) work under `set -u` without
@@ -83,6 +85,31 @@ monitor_hotkeys_default_for_index() {
   printf '\n'
 }
 
+# due_write_disable_user_extensions — write
+# `gsettings set org.gnome.shell disable-user-extensions false` for the target
+# user, honoring the DISABLE_USER_EXTENSIONS installer env option: on (the
+# default when unset) performs the write; off skips the write with a log line;
+# any other value is rejected and nothing is written.
+# Arguments: none.
+# Returns: 0 when the write ran or was skipped; 2 when DISABLE_USER_EXTENSIONS
+#   has an invalid value; otherwise the gsettings exit status.
+due_write_disable_user_extensions() {
+  local requested_state="${DISABLE_USER_EXTENSIONS:-on}"
+  case "$requested_state" in
+    on)
+      run_as_target gsettings set org.gnome.shell disable-user-extensions false
+      ;;
+    off)
+      install_log_info "DISABLE_USER_EXTENSIONS=off: skipping org.gnome.shell disable-user-extensions=false write"
+      return 0
+      ;;
+    *)
+      install_log_error "invalid DISABLE_USER_EXTENSIONS value '$requested_state' (expected on or off); nothing written"
+      return 2
+      ;;
+  esac
+}
+
 # Install the extension files, compile its schema, apply its system bindings, and
 # enable it. This is the core install: it does not depend on the captured
 # accelerators, so the extension is present and active with its schema defaults
@@ -90,6 +117,7 @@ monitor_hotkeys_default_for_index() {
 # Arguments: none. Returns: 0 on success or a documented skip; 1 on hard failure.
 install_monitor_extension_core() {
   local ext_dir="$TARGET_HOME/.local/share/gnome-shell/extensions/$EXTENSION_ID"
+  local rc=0
   install_log_info "installing $EXTENSION_ID to $ext_dir"
   msg "Installing $EXTENSION_ID extension core"
 
@@ -132,7 +160,11 @@ install_monitor_extension_core() {
   fi
 
   install_log_info "enabling extension $EXTENSION_ID"
-  run_as_target gsettings set org.gnome.shell disable-user-extensions false
+  due_write_disable_user_extensions || rc=$?
+  if [ "$rc" -eq 2 ]; then
+    install_log_error "install_monitor_extension_core: invalid DISABLE_USER_EXTENSIONS value '$DISABLE_USER_EXTENSIONS'"
+    return 2
+  fi
   # Best-effort in-place enable, dispatched detached and time-boxed so a slow or
   # unresponsive GNOME Shell D-Bus call can never block the installer. The
   # extension is already persisted in enabled-extensions by apply-system-bindings.sh
@@ -182,12 +214,19 @@ detect_monitor_window_hotkeys() {
 
 # Remove the extension, drop it from enabled-extensions, and reset its schema so
 # no stale binding survives. Best-effort: never aborts the wider chain.
-# Arguments: none. Returns: 0.
+# Arguments: none. Returns: 0; 2 when DISABLE_USER_EXTENSIONS is invalid.
 uninstall_monitor_window_hotkeys() {
   local ext_dir="$TARGET_HOME/.local/share/gnome-shell/extensions/$EXTENSION_ID"
+  local rc=0
   install_log_info "removing extension $EXTENSION_ID"
   msg "Removing monitor/window hotkeys extension"
-  run_as_target gsettings set org.gnome.shell disable-user-extensions false 2>/dev/null || true
+  # Best-effort write as before, but an invalid DISABLE_USER_EXTENSIONS value
+  # is rejected (return 2) instead of being silently ignored.
+  due_write_disable_user_extensions 2>/dev/null || rc=$?
+  if [ "$rc" -eq 2 ]; then
+    install_log_error "uninstall_monitor_window_hotkeys: invalid DISABLE_USER_EXTENSIONS value '$DISABLE_USER_EXTENSIONS'"
+    return 2
+  fi
   remove_strv_value org.gnome.shell enabled-extensions "$EXTENSION_ID"
   run_as_target sh -c 'timeout 5 gnome-extensions disable "$1" >/dev/null 2>&1 </dev/null &' _ "$EXTENSION_ID" || true
   rm -rf "$ext_dir"
