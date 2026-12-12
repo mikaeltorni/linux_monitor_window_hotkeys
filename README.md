@@ -111,6 +111,62 @@ halves), and `Super+Right` tiles to the right half. `Ctrl+Super+Right` remains
 available to Agent Command Center for terminal selection. The Ctrl+Back mouse
 tiler in `linux_hotkey_setup` can also trigger right-half tiling via D-Bus.
 
+### Full shortcut reference
+
+All shortcuts live in the extension schema
+`org.gnome.shell.extensions.monitor-window-hotkeys` (relocatable via
+`gsettings --schemadir …/monitor-window-hotkeys@local/schemas`). Complete key
+list with defaults:
+
+| Key | Default | Action |
+|---|---|---|
+| `move-active-window-to-monitor-1` | `['<Alt><Super>X']` | Move to monitor 1 |
+| `move-active-window-to-monitor-2` | `['<Alt><Super>Z']` | Move to monitor 2 |
+| `move-active-window-to-monitor-3` | `['<Alt><Super>C']` | Move to monitor 3 |
+| `move-active-window-to-monitor-4` … `-6` | `[]` | Move to monitors 4–6 (assign your own; D-Bus `MoveToMonitor4`–`6` always exist) |
+| `tile-active-window-top-half` | `['<Super>Up', '<Control><Super>X']` | Tile top half |
+| `tile-active-window-bottom-half` | `['<Control><Super>W', '<Super>Down']` | Tile bottom half |
+| `tile-active-window-left-half` | `['<Control><Super>C', '<Super>Left']` | Tile left half |
+| `tile-active-window-right-half` | `['<Super>Right']` | Tile right half |
+| `send-window-to-workspace-mode` | `['<Super>U']` | Hold to enter send-mode |
+| `send-mode-workspace-bindings` | `['1:<Super>Z', '2:<Super>X', '3:<Super>C', '4:<Super>A', '5:<Super>Q', '6:<Super>W', '7:<Super>E', '8:<Super>R']` | Workspace keys while in send-mode (set by `linux_workspaces_setup`) |
+| `send-active-window-to-workspace-1` … `-8` | `['<Control><Shift><Super>Z' … '…R']` | Send without switching (Z X C A Q W E R) |
+
+### Settings the installer changes on system schemas
+
+`apply-system-bindings.sh` (deployed next to the extension) makes these
+user-visible system changes:
+
+- `org.gnome.shell enabled-extensions`: adds `monitor-window-hotkeys@local` **and** `tiling-assistant@ubuntu.com`.
+- `org.gnome.shell disable-user-extensions` set to `false` (override with `DISABLE_USER_EXTENSIONS=off`).
+- `org.gnome.desktop.wm.keybindings`: removes conflicting defaults — `minimize <Alt><Super>R`, `maximize <Super>Up`, `unmaximize <Super>Down`, `minimize <Super>Down`.
+- `org.gnome.desktop.wm.preferences`: `mouse-button-modifier '<Super>'`, `resize-with-right-button true`.
+- `org.gnome.shell.extensions.tiling-assistant`: `enable-tiling-popup false`, and its conflicting `tile-*` bindings removed.
+- The extension's own keys are reset to schema defaults, then the captured monitor-move accelerators are written.
+
+### D-Bus interface
+
+Bus name `org.gnome.shell.extensions.MonitorWindowHotkeys`, object path
+`/org/gnome/shell/extensions/monitor_window_hotkeys`. Methods:
+`PerformWindowAction(windowId, action)`, `TileRightHalf`, `TileLeftHalf`,
+`TileTopHalf`, `TileBottomHalf`, `MoveToMonitor1` … `MoveToMonitor6` (windowId
+as decimal or hex X11 XID). Example:
+
+```bash
+busctl --user call org.gnome.shell.extensions.MonitorWindowHotkeys \
+  /org/gnome/shell/extensions/monitor_window_hotkeys \
+  org.gnome.shell.extensions.MonitorWindowHotkeys TileRightHalf
+```
+
+### Environment variables and helper
+
+`MONITOR_MOVE_1`..`MONITOR_MOVE_4` (friendly `alt+super+x` syntax; interactive
+capture on a TTY otherwise), `MONITOR_MOVE_COUNT` (default 4),
+`DISABLE_USER_EXTENSIONS` (`on`/`off`), `MWH_BIN` (prebuilt helper). The Rust
+helper `gsettings-strv` (built by `scripts/build_gsettings_strv.sh`, deployed
+next to `apply-system-bindings.sh`) edits string-array keys:
+`CURRENT="['a']" gsettings-strv append|remove <value>`.
+
 ## Component contract
 
 The installer implements the shared component framework contract used by the
