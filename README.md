@@ -116,6 +116,10 @@ halves), and `Super+Right` tiles to the right half. `Ctrl+Super+Right` remains
 available to Agent Command Center for terminal selection. The Ctrl+Back mouse
 tiler in `linux_hotkey_setup` can also trigger right-half tiling via D-Bus.
 
+Half-tiling also works from a maximized window. The extension restores it
+before checking whether it can resize, then uses the monitor work area so
+the panel stays visible.
+
 ### Full shortcut reference
 
 All shortcuts live in the extension schema
