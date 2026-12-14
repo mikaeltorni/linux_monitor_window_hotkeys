@@ -54,6 +54,11 @@ and resize live in
 `linux_hotkey_setup`. The same extension is no longer duplicated across those
 repositories.
 
+## Requirements
+
+- **Tested on:** Ubuntu 24.04.5 LTS (x86_64) with GNOME Shell 46 on X11 — the workstation VM used for verification.
+- GNOME Shell 45–50 (extension `metadata.json`); actions run through GNOME's own keybindings plus the bundled helper commands
+
 ## Repository dependencies
 
 This repository installs and runs **standalone**.
