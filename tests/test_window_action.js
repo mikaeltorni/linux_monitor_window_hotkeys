@@ -40,3 +40,16 @@ context.global.display.focus_window = target;
 target.raise_and_make_recent = () => events.push(['raise']);
 vm.runInContext('tileFocusedWindowRightHalf()', context);
 assert.deepEqual(events.at(-1), ['raise']);
+
+// Mutter can disallow resizing until the maximized window is restored.
+events.length = 0;
+let maximized = 3;
+target.get_maximized = () => maximized;
+target.unmaximize = flags => { assert.equal(flags, 3); maximized = 0; };
+target.allows_resize = () => !maximized;
+vm.runInContext("performWindowAction('42', 'TileRightHalf')", context);
+assert.deepEqual(events.at(-1), ['rect', true, 600, 20, 500, 800]);
+events.length = 0;
+target.allows_resize = () => false;
+vm.runInContext("performWindowAction('42', 'TileLeftHalf')", context);
+assert.deepEqual(events, []);

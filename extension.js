@@ -327,13 +327,15 @@ function resolveWindowMonitor(win) {
  */
 function tileFocusedWindowToRect(label, computeRect, win = getFocusWindow(), raise = true) {
   print(`label=${label}, computeRect=${computeRect}, win=${win}, raise=${raise}`);
-  if (!canMoveResizeWindow(win)) {
-    print(undefined);
-    return;
-  }
-
   try {
-    prepareWindowForMoveResize(win);
+    // Mutter can temporarily forbid resizing a maximized window.
+    const maximized = win?.get_maximized?.() || win?.maximizedHorizontally || win?.maximizedVertically;
+    if (maximized) prepareWindowForMoveResize(win);
+    if (!canMoveResizeWindow(win)) {
+      print(undefined);
+      return;
+    }
+    if (!maximized) prepareWindowForMoveResize(win);
 
     const monitorIndex = resolveWindowMonitor(win);
     if (monitorIndex < 0) {
