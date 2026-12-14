@@ -322,23 +322,31 @@ function resolveWindowMonitor(win) {
  * @param {Meta.Window|null} win Explicit target, defaulting to focus.
  * @param {boolean} raise Whether to raise after tiling (interactive default).
  * @returns {void}
+ * Parameters: label - edge, computeRect - work area mapping, win - target, raise - focus after tiling.
+ * Returns: undefined.
  */
 function tileFocusedWindowToRect(label, computeRect, win = getFocusWindow(), raise = true) {
-  if (!canMoveResizeWindow(win)) {
-    return;
-  }
-
+  print(`label=${label}, computeRect=${computeRect}, win=${win}, raise=${raise}`);
   try {
-    prepareWindowForMoveResize(win);
+    // Mutter can temporarily forbid resizing a maximized window.
+    const maximized = win?.get_maximized?.() || win?.maximizedHorizontally || win?.maximizedVertically;
+    if (maximized) prepareWindowForMoveResize(win);
+    if (!canMoveResizeWindow(win)) {
+      print(undefined);
+      return;
+    }
+    if (!maximized) prepareWindowForMoveResize(win);
 
     const monitorIndex = resolveWindowMonitor(win);
     if (monitorIndex < 0) {
+      print(undefined);
       return;
     }
     const workArea = win.get_work_area_for_monitor(monitorIndex);
     const { x, y, width, height } = computeRect(workArea);
 
     if (width <= 0 || height <= 0) {
+      print(undefined);
       return;
     }
 
@@ -353,6 +361,7 @@ function tileFocusedWindowToRect(label, computeRect, win = getFocusWindow(), rai
   } catch (error) {
     console.error(`monitor-window-hotkeys: failed to tile focused window ${label}: ${error}`);
   }
+  print(undefined);
 }
 
 /**

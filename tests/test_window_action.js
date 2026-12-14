@@ -13,7 +13,7 @@ const target = {
   move_resize_frame: (...args) => events.push(['rect', ...args]),
   raise_and_make_recent: () => { throw Error('background action raised window'); },
 };
-const context = vm.createContext({console, Extension: class {}, Meta: {MaximizeFlags: {BOTH: 3}},
+const context = vm.createContext({console, print: console.log, Extension: class {}, Meta: {MaximizeFlags: {BOTH: 3}},
   global: {display: {get_n_monitors: () => 2, focus_window: null},
     get_window_actors: () => [{get_meta_window: () => target}]}});
 vm.runInContext(source, context);
@@ -40,3 +40,16 @@ context.global.display.focus_window = target;
 target.raise_and_make_recent = () => events.push(['raise']);
 vm.runInContext('tileFocusedWindowRightHalf()', context);
 assert.deepEqual(events.at(-1), ['raise']);
+
+// Mutter can disallow resizing until the maximized window is restored.
+events.length = 0;
+let maximized = 3;
+target.get_maximized = () => maximized;
+target.unmaximize = flags => { assert.equal(flags, 3); maximized = 0; };
+target.allows_resize = () => !maximized;
+vm.runInContext("performWindowAction('42', 'TileRightHalf')", context);
+assert.deepEqual(events.at(-1), ['rect', true, 600, 20, 500, 800]);
+events.length = 0;
+target.allows_resize = () => false;
+vm.runInContext("performWindowAction('42', 'TileLeftHalf')", context);
+assert.deepEqual(events, []);
