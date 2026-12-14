@@ -13,7 +13,7 @@ const target = {
   move_resize_frame: (...args) => events.push(['rect', ...args]),
   raise_and_make_recent: () => { throw Error('background action raised window'); },
 };
-const context = vm.createContext({console, Extension: class {}, Meta: {MaximizeFlags: {BOTH: 3}},
+const context = vm.createContext({console, print: console.log, Extension: class {}, Meta: {MaximizeFlags: {BOTH: 3}},
   global: {display: {get_n_monitors: () => 2, focus_window: null},
     get_window_actors: () => [{get_meta_window: () => target}]}});
 vm.runInContext(source, context);
