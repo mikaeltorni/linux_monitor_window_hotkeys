@@ -129,19 +129,8 @@ def test_lib_routes_both_write_sites_through_due_write_disable_user_extensions()
     print(None)
 
 
-def test_disable_user_extensions_env_option_gates_the_write(tmp_path):
-    """unset/on writes, off skips with a log line, invalid is rejected with 2.
 
-    Parameters: tmp_path - pytest temp dir for the isolated home and logs.
-    Returns: None.
-    """
-    print(f"parameters={tmp_path}")
-    home = tmp_path / "home"
-    home.mkdir()
-    call_log = tmp_path / "calls.log"
-    call_log.write_text("")
-    log_dir = tmp_path / "logs"
-    script = r'''set -uo pipefail
+_PROBE_SCRIPT = r'''set -uo pipefail
 SCRIPT_DIR="$1"
 INSTALL_LOG_DIR="$4"
 INSTALL_LOG_FILE="$4/install.log"
@@ -190,18 +179,46 @@ DISABLE_USER_EXTENSIONS=bogus uninstall_monitor_window_hotkeys >/dev/null 2>&1 |
 printf 'uninstall_bad_rc=%s\n' "$rc"
 printf 'uninstall_bad_writes=%s\n' "$(grep -c 'disable-user-extensions' "$CALL_LOG" || true)"
 '''
+
+
+def _probe_script() -> str:
+    """Return the embedded bash probe script source.
+
+    Parameters: none.
+    Returns: the probe script source string.
+    """
+    print("parameters=none")
+    print(_PROBE_SCRIPT)
+    return _PROBE_SCRIPT
+
+
+def _run_probe(home, call_log, log_dir) -> subprocess.CompletedProcess:
+    """Run the DISABLE_USER_EXTENSIONS probe script in an isolated bash process.
+
+    Parameters: home - isolated target home; call_log - fake run_as_target call log; log_dir - installer log dir.
+    Returns: the completed probe process.
+    """
+    print(f"parameters={home}, call_log={call_log}, log_dir={log_dir}")
     env = os.environ.copy()
     env.pop("DISABLE_USER_EXTENSIONS", None)
     result = subprocess.run(
-        ["bash", "-c", script, "test", str(ROOT), str(home), str(call_log), str(log_dir)],
+        ["bash", "-c", _probe_script(), "test", str(ROOT), str(home), str(call_log), str(log_dir)],
         capture_output=True,
         text=True,
         check=False,
         env=env,
     )
     print(result)
-    assert result.returncode == 0, result.stderr
-    out = result.stdout
+    return result
+
+
+def _assert_probe_outcomes(out: str) -> None:
+    """Assert the probe's printed helper/uninstall rc and write counts.
+
+    Parameters: out - captured probe stdout.
+    Returns: None.
+    """
+    print(f"parameters={out}")
     assert "helper_default_rc=0" in out
     assert "helper_default_writes=1" in out
     assert "helper_on_rc=0" in out
@@ -214,7 +231,37 @@ printf 'uninstall_bad_writes=%s\n' "$(grep -c 'disable-user-extensions' "$CALL_L
     assert "uninstall_off_writes=0" in out
     assert "uninstall_bad_rc=2" in out
     assert "uninstall_bad_writes=0" in out
+    print(None)
+
+
+def _assert_probe_log(log_dir) -> None:
+    """Assert the install log records the off-skip and invalid-value rejection.
+
+    Parameters: log_dir - installer log directory containing install.log.
+    Returns: None.
+    """
+    print(f"parameters={log_dir}")
     log_text = (log_dir / "install.log").read_text(encoding="utf-8")
     assert "DISABLE_USER_EXTENSIONS=off" in log_text
     assert "invalid DISABLE_USER_EXTENSIONS value 'bogus'" in log_text
+    print(None)
+
+
+def test_disable_user_extensions_env_option_gates_the_write(tmp_path):
+    """unset/on writes, off skips with a log line, invalid is rejected with 2.
+
+    Parameters: tmp_path - pytest temp dir for the isolated home and logs.
+    Returns: None.
+    """
+    print(f"parameters={tmp_path}")
+    home = tmp_path / "home"
+    home.mkdir()
+    call_log = tmp_path / "calls.log"
+    call_log.write_text("")
+    log_dir = tmp_path / "logs"
+    result = _run_probe(home, call_log, log_dir)
+    print(result)
+    assert result.returncode == 0, result.stderr
+    _assert_probe_outcomes(result.stdout)
+    _assert_probe_log(log_dir)
     print(None)
