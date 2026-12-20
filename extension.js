@@ -699,6 +699,163 @@ function handleWorkspaceSendModeEvent(event, state, settings) {
 }
 
 /**
+ * Create the initial Super+U workspace send-mode state object.
+ *
+ * Parameters: none.
+ * Returns: the fresh send-mode state (active/targetWorkspace/suppressRightRelease/grab).
+ */
+function createWorkspaceSendModeState() {
+  print('parameters=none');
+  const state = {
+    active: false,
+    targetWorkspace: null,
+    suppressRightRelease: false,
+    grab: null,
+  };
+  print(state);
+  return state;
+}
+
+/**
+ * Build the D-Bus method map for programmatic window moves and tiling.
+ *
+ * Parameters: none.
+ * Returns: the method implementation keyed by D-Bus method name.
+ */
+function buildDbusImplementation() {
+  print('parameters=none');
+  const implementation = {
+    PerformWindowAction: performWindowAction,
+    TileRightHalf: () => tileFocusedWindowRightHalf(),
+    TileLeftHalf: () => tileFocusedWindowLeftHalf(),
+    TileTopHalf: () => tileFocusedWindowTopHalf(),
+    TileBottomHalf: () => tileFocusedWindowBottomHalf(),
+    MoveToMonitor1: () => moveFocusedWindowToMonitor(0),
+    MoveToMonitor2: () => moveFocusedWindowToMonitor(1),
+    MoveToMonitor3: () => moveFocusedWindowToMonitor(2),
+    MoveToMonitor4: () => moveFocusedWindowToMonitor(3),
+    MoveToMonitor5: () => moveFocusedWindowToMonitor(4),
+    MoveToMonitor6: () => moveFocusedWindowToMonitor(5),
+  };
+  print(implementation);
+  return implementation;
+}
+
+/**
+ * Export the tiling/move D-Bus interface and own its bus name.
+ *
+ * Parameters: ext - extension instance receiving _dbusObject and _dbusOwnerId.
+ * Returns: None.
+ */
+function exportDbusInterface(ext) {
+  print(`ext=${ext}`);
+  ext._dbusObject = Gio.DBusExportedObject.wrapJSObject(
+    DBUS_INTERFACE_XML,
+    buildDbusImplementation(),
+  );
+  ext._dbusObject.export(Gio.DBus.session, DBUS_OBJECT_PATH);
+  ext._dbusOwnerId = Gio.bus_own_name_on_connection(
+    Gio.DBus.session,
+    DBUS_BUS_NAME,
+    Gio.BusNameOwnerFlags.NONE,
+    null,
+    null,
+  );
+  print(null);
+}
+
+/**
+ * Create the off-screen reactive actor used as the Super+U send-mode grab
+ * target and wire its captured-event handler.
+ *
+ * Events during a pointer grab are delivered only to the grab actor's 'event'
+ * signal (the capture phase is skipped), so send mode is handled there.
+ *
+ * Parameters: ext - extension instance receiving _sendModeActor and _sendModeEventId.
+ * Returns: None.
+ */
+function createSendModeActor(ext) {
+  print(`ext=${ext}`);
+  ext._sendModeActor = new Clutter.Actor({ width: 0, height: 0, reactive: true });
+  Main.uiGroup.add_child(ext._sendModeActor);
+  ext._sendModeEventId = ext._sendModeActor.connect('event', (actor, event) => {
+    return handleWorkspaceSendModeEvent(
+      event,
+      ext._workspaceSendModeState,
+      ext._settings,
+    );
+  });
+  print(null);
+}
+
+/**
+ * Register one schema keybinding with GNOME and track it for disable().
+ *
+ * Parameters: ext - extension instance; name - schema key name; handler - key callback.
+ * Returns: None.
+ */
+function addKeybinding(ext, name, handler) {
+  print(`ext=${ext}, name=${name}, handler=${handler}`);
+  Main.wm.addKeybinding(
+    name,
+    ext._settings,
+    Meta.KeyBindingFlags.NONE,
+    Shell.ActionMode.NORMAL,
+    handler,
+  );
+  ext._keybindings.push(name);
+  print(null);
+}
+
+/**
+ * Register the numbered move-active-window-to-monitor-N keybindings.
+ *
+ * Parameters: ext - extension instance owning settings and the keybinding list.
+ * Returns: None.
+ */
+function registerMonitorMoveKeybindings(ext) {
+  print(`ext=${ext}`);
+  for (const binding of MONITOR_KEYBINDINGS) {
+    addKeybinding(ext, binding.name, () => moveFocusedWindowToMonitor(binding.monitor));
+  }
+  print(null);
+}
+
+/**
+ * Register the four tile-active-window-*-half keybindings.
+ *
+ * Parameters: ext - extension instance owning settings and the keybinding list.
+ * Returns: None.
+ */
+function registerTilingKeybindings(ext) {
+  print(`ext=${ext}`);
+  addKeybinding(ext, 'tile-active-window-right-half', () => tileFocusedWindowRightHalf());
+  addKeybinding(ext, 'tile-active-window-top-half', () => tileFocusedWindowTopHalf());
+  addKeybinding(ext, 'tile-active-window-bottom-half', () => tileFocusedWindowBottomHalf());
+  addKeybinding(ext, 'tile-active-window-left-half', () => tileFocusedWindowLeftHalf());
+  print(null);
+}
+
+/**
+ * Register the Super+U send-mode trigger and the send-to-workspace-N keys.
+ *
+ * Parameters: ext - extension instance owning settings and the keybinding list.
+ * Returns: None.
+ */
+function registerWorkspaceSendKeybindings(ext) {
+  print(`ext=${ext}`);
+  addKeybinding(
+    ext,
+    WORKSPACE_SEND_MODE_KEY,
+    () => startWorkspaceSendMode(ext._workspaceSendModeState, ext._sendModeActor),
+  );
+  for (const binding of WORKSPACE_SEND_KEYBINDINGS) {
+    addKeybinding(ext, binding.name, () => sendFocusedWindowToWorkspace(binding.workspace));
+  }
+  print(null);
+}
+
+/**
  * GNOME Shell extension entry point for monitor/window hotkeys.
  *
  * On enable() it exports the D-Bus tiling interface, creates the send-mode grab
@@ -710,124 +867,22 @@ export default class MonitorWindowHotkeysExtension extends Extension {
    * Export the D-Bus interface, wire the send-mode actor, and register all
    * keybindings.
    *
-   * @returns {void}
+   * Parameters: none.
+   * Returns: None.
    */
   enable() {
+    print('parameters=none');
     this._settings = this.getSettings();
     this._keybindings = [];
-    this._workspaceSendModeState = {
-      active: false,
-      targetWorkspace: null,
-      suppressRightRelease: false,
-      grab: null,
-    };
+    this._workspaceSendModeState = createWorkspaceSendModeState();
 
-    const dbusImplementation = {
-      PerformWindowAction: performWindowAction,
-      TileRightHalf: () => tileFocusedWindowRightHalf(),
-      TileLeftHalf: () => tileFocusedWindowLeftHalf(),
-      TileTopHalf: () => tileFocusedWindowTopHalf(),
-      TileBottomHalf: () => tileFocusedWindowBottomHalf(),
-      MoveToMonitor1: () => moveFocusedWindowToMonitor(0),
-      MoveToMonitor2: () => moveFocusedWindowToMonitor(1),
-      MoveToMonitor3: () => moveFocusedWindowToMonitor(2),
-      MoveToMonitor4: () => moveFocusedWindowToMonitor(3),
-      MoveToMonitor5: () => moveFocusedWindowToMonitor(4),
-      MoveToMonitor6: () => moveFocusedWindowToMonitor(5),
-    };
-    this._dbusObject = Gio.DBusExportedObject.wrapJSObject(
-      DBUS_INTERFACE_XML,
-      dbusImplementation,
-    );
-    this._dbusObject.export(Gio.DBus.session, DBUS_OBJECT_PATH);
-    this._dbusOwnerId = Gio.bus_own_name_on_connection(
-      Gio.DBus.session,
-      DBUS_BUS_NAME,
-      Gio.BusNameOwnerFlags.NONE,
-      null,
-      null,
-    );
+    exportDbusInterface(this);
+    createSendModeActor(this);
 
-    // Dedicated, off-screen reactive actor used as the Super+U send-mode grab
-    // target. Events during a pointer grab are delivered only to the grab
-    // actor's 'event' signal (the capture phase is skipped), so send mode is
-    // handled here.
-    this._sendModeActor = new Clutter.Actor({ width: 0, height: 0, reactive: true });
-    Main.uiGroup.add_child(this._sendModeActor);
-    this._sendModeEventId = this._sendModeActor.connect('event', (actor, event) => {
-      return handleWorkspaceSendModeEvent(
-        event,
-        this._workspaceSendModeState,
-        this._settings,
-      );
-    });
-
-    for (const binding of MONITOR_KEYBINDINGS) {
-      Main.wm.addKeybinding(
-        binding.name,
-        this._settings,
-        Meta.KeyBindingFlags.NONE,
-        Shell.ActionMode.NORMAL,
-        () => moveFocusedWindowToMonitor(binding.monitor),
-      );
-      this._keybindings.push(binding.name);
-    }
-
-    Main.wm.addKeybinding(
-      'tile-active-window-right-half',
-      this._settings,
-      Meta.KeyBindingFlags.NONE,
-      Shell.ActionMode.NORMAL,
-      () => tileFocusedWindowRightHalf(),
-    );
-    this._keybindings.push('tile-active-window-right-half');
-
-    Main.wm.addKeybinding(
-      'tile-active-window-top-half',
-      this._settings,
-      Meta.KeyBindingFlags.NONE,
-      Shell.ActionMode.NORMAL,
-      () => tileFocusedWindowTopHalf(),
-    );
-    this._keybindings.push('tile-active-window-top-half');
-
-    Main.wm.addKeybinding(
-      'tile-active-window-bottom-half',
-      this._settings,
-      Meta.KeyBindingFlags.NONE,
-      Shell.ActionMode.NORMAL,
-      () => tileFocusedWindowBottomHalf(),
-    );
-    this._keybindings.push('tile-active-window-bottom-half');
-
-    Main.wm.addKeybinding(
-      'tile-active-window-left-half',
-      this._settings,
-      Meta.KeyBindingFlags.NONE,
-      Shell.ActionMode.NORMAL,
-      () => tileFocusedWindowLeftHalf(),
-    );
-    this._keybindings.push('tile-active-window-left-half');
-
-    Main.wm.addKeybinding(
-      WORKSPACE_SEND_MODE_KEY,
-      this._settings,
-      Meta.KeyBindingFlags.NONE,
-      Shell.ActionMode.NORMAL,
-      () => startWorkspaceSendMode(this._workspaceSendModeState, this._sendModeActor),
-    );
-    this._keybindings.push(WORKSPACE_SEND_MODE_KEY);
-
-    for (const binding of WORKSPACE_SEND_KEYBINDINGS) {
-      Main.wm.addKeybinding(
-        binding.name,
-        this._settings,
-        Meta.KeyBindingFlags.NONE,
-        Shell.ActionMode.NORMAL,
-        () => sendFocusedWindowToWorkspace(binding.workspace),
-      );
-      this._keybindings.push(binding.name);
-    }
+    registerMonitorMoveKeybindings(this);
+    registerTilingKeybindings(this);
+    registerWorkspaceSendKeybindings(this);
+    print(undefined);
   }
 
   /**
