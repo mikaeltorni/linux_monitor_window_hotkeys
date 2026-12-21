@@ -25,7 +25,7 @@ pub fn init() {
     if guard.is_some() {
         return;
     }
-    let dir = std::env::var("MONITOR_WINDOW_HOTKEYS_LOG_DIR")
+    let dir = std::env::var("MWH_LOG_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(|_| repo_root().join(".log"));
     if fs::create_dir_all(&dir).is_err() {

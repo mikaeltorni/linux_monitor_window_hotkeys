@@ -95,7 +95,7 @@ X11 `Alt+F2 r` reload, or log out and back in on Wayland.
 ### Options
 
 Customize the four "move window to monitor N" accelerators non-interactively
-with the `MONITOR_MOVE_1`..`MONITOR_MOVE_4` environment variables (friendly
+with the `MWH_MOVE_1`..`MWH_MOVE_4` environment variables (friendly
 `alt+super+x` syntax); on a terminal the installer prompts for each. The
 half-screen tiling accelerators come from the extension's bundled schema
 defaults.
@@ -169,12 +169,30 @@ busctl --user call org.gnome.shell.extensions.MonitorWindowHotkeys \
 
 ### Environment variables and helper
 
-`MONITOR_MOVE_1`..`MONITOR_MOVE_4` (friendly `alt+super+x` syntax; interactive
-capture on a TTY otherwise), `MONITOR_MOVE_COUNT` (default 4),
-`DISABLE_USER_EXTENSIONS` (`on`/`off`), `MWH_BIN` (prebuilt helper). The Rust
-helper `gsettings-strv` (built by `scripts/build_gsettings_strv.sh`, deployed
-next to `apply-system-bindings.sh`) edits string-array keys:
-`CURRENT="['a']" gsettings-strv append|remove <value>`.
+Environment variables owned by this repository (all prefixed `MWH_`). The
+installer reads them from its own process environment; it never writes them
+into the user's shell rc files, `/etc/environment`, or systemd units, so there
+is nothing to overwrite on the target system.
+
+| Variable | Default | Where read | Meaning |
+| --- | --- | --- | --- |
+| `MWH_MOVE_1`..`MWH_MOVE_N` | per-index defaults (friendly `alt+super+x` syntax; interactive capture on a TTY otherwise) | `lib/monitor_hotkeys.sh` via `isc_capture_hotkey "MWH_MOVE_${i}"`, documented in `install.sh`/`installer/components.sh` | Accelerator that moves the focused window to monitor N. |
+| `MWH_MOVE_COUNT` | `4` | `lib/monitor_hotkeys.sh` (`${MWH_MOVE_COUNT:=4}`) | Number of monitor-move accelerators to configure. |
+| `MWH_BIN` | repo `dist/gsettings-strv` | `lib/mwh_bin.sh` (`${MWH_BIN:-}`, exported) | Prebuilt helper binary override. |
+| `MWH_RUST_IMAGE` | `rust:1.99.1-bookworm` | `scripts/build_gsettings_strv.sh` (`${MWH_RUST_IMAGE:-}`) | Container image for the build fallback. |
+| `MWH_LOG_DIR` | repo `.log/` | `src/logging.rs` (`env::var("MWH_LOG_DIR")`) | Directory for the helper log; formerly `MONITOR_WINDOW_HOTKEYS_LOG_DIR`. |
+| `MWH_INSTALL_LOG_DIR` | repo `.log/` | `lib/bash_logging.sh` (`${MWH_INSTALL_LOG_DIR:-}`) | Installer log directory. |
+| `MWH_INSTALL_LOG_FILE` | `$MWH_INSTALL_LOG_DIR/install.log` | `lib/bash_logging.sh` (`${MWH_INSTALL_LOG_FILE:-}`) | Installer log file. |
+| `MWH_REPO_DIR` | repo root | `lib/mwh_bin.sh` / `lib/monitor_hotkeys.sh` | Repository checkout used to locate `extension.js`, schemas and the build script. |
+| `MWH_CURRENT` | empty | `src/gsettings_strv.rs` (`env::var("MWH_CURRENT")`), set by `lib/monitor_hotkeys.sh` and `apply-system-bindings.sh` | Existing string-array value passed to the `gsettings-strv` helper. |
+
+`DISABLE_USER_EXTENSIONS` (`on`/`off`) is a stack-shared installer option also
+read by `linux_automatic_window_tiling`, so it is intentionally left unchanged.
+`MWH_FAKE_GSETTINGS_STATE` / `MWH_FAKE_GSETTINGS_LOG` in
+`tests/test_apply_system_bindings.py` are test-only fixtures. The Rust helper
+`gsettings-strv` (built by `scripts/build_gsettings_strv.sh`, deployed next to
+`apply-system-bindings.sh`) edits string-array keys:
+`MWH_CURRENT="['a']" gsettings-strv append|remove <value>`.
 
 ## Component contract
 
@@ -224,7 +242,7 @@ window. Existing no-argument methods and interactive hotkeys retain their behavi
 
 ### How do I move a window to another monitor?
 
-Focus the window and press the accelerator assigned to the numbered display. Use the `MONITOR_MOVE_1` through `MONITOR_MOVE_4` settings to override the first four shortcuts.
+Focus the window and press the accelerator assigned to the numbered display. Use the `MWH_MOVE_1` through `MWH_MOVE_4` settings to override the first four shortcuts.
 
 ### How do I send a window to a workspace without switching?
 

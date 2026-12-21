@@ -88,7 +88,7 @@ source "$1/lib/monitor_hotkeys.sh"
 TARGET_HOME="$2"
 TARGET_USER="$(id -un)"
 SESSION_TYPE=x11
-MONITOR_HOTKEYS_REPO_DIR="$1"
+MWH_REPO_DIR="$1"
 MWH_BIN=/bin/true
 is_root() { return 1; }
 msg() { :; }
@@ -132,8 +132,8 @@ def test_lib_routes_both_write_sites_through_due_write_disable_user_extensions()
 
 _PROBE_SCRIPT = r'''set -uo pipefail
 SCRIPT_DIR="$1"
-INSTALL_LOG_DIR="$4"
-INSTALL_LOG_FILE="$4/install.log"
+MWH_INSTALL_LOG_DIR="$4"
+MWH_INSTALL_LOG_FILE="$4/install.log"
 source "$1/lib/bash_logging.sh"
 source "$1/lib/monitor_hotkeys.sh"
 TARGET_HOME="$2"

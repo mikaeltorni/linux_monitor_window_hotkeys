@@ -6,7 +6,7 @@
 # the companion Ctrl+Back tiler service in linux_hotkey_setup. It is a single
 # default-on component: selecting it installs and enables the extension, applies
 # its system bindings, and captures the four "move window to monitor N"
-# accelerators (MONITOR_MOVE_1..MONITOR_MOVE_4, or prompted on a terminal, or
+# accelerators (MWH_MOVE_1..MWH_MOVE_4, or prompted on a terminal, or
 # defaulted). Half-screen tiling accelerators come from the bundled schema.
 #
 # Runs sudo-free as the desktop user, and also through sudo (deriving the target
@@ -23,7 +23,7 @@
 #   bash install.sh --list-components  # id<TAB>label<TAB>default (side-effect free)
 #   bash install.sh --detect           # report installed components
 #   bash install.sh --uninstall id,…   # remove the named components
-#   MONITOR_MOVE_1=alt+super+x bash install.sh --default   # customize accelerators
+#   MWH_MOVE_1=alt+super+x bash install.sh --default   # customize accelerators
 #   sudo bash install.sh               # also supported (clean-install chain)
 set -euo pipefail
 

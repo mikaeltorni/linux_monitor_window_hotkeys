@@ -109,7 +109,7 @@ pub fn format_strv(values: &[String]) -> String {
     format!("[{}]", parts.join(", "))
 }
 
-/// CLI entry: `append|remove <value>` reading `CURRENT` from the environment.
+/// CLI entry: `append|remove <value>` reading `MWH_CURRENT` from the environment.
 ///
 /// # Returns
 /// `0` after printing the serialized array. `2` on usage errors.
@@ -122,7 +122,7 @@ pub fn run_cli() -> i32 {
     }
     let action = &args[0];
     let value = &args[1];
-    let current = env::var("CURRENT").unwrap_or_default();
+    let current = env::var("MWH_CURRENT").unwrap_or_default();
     logging::info(format!("gsettings-strv {action} value={value}"));
     let result = if action == "append" {
         append_strv(Some(&current), value)

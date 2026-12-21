@@ -10,7 +10,7 @@ fn bin() -> Command {
 fn append_and_remove_round_trip() {
     let added = bin()
         .args(["append", "monitor-window-hotkeys@local"])
-        .env("CURRENT", "['a']")
+        .env("MWH_CURRENT", "['a']")
         .output()
         .expect("append");
     assert!(
@@ -24,7 +24,7 @@ fn append_and_remove_round_trip() {
 
     let removed = bin()
         .args(["remove", "monitor-window-hotkeys@local"])
-        .env("CURRENT", "['a', 'monitor-window-hotkeys@local']")
+        .env("MWH_CURRENT", "['a', 'monitor-window-hotkeys@local']")
         .output()
         .expect("remove");
     assert!(removed.status.success());
