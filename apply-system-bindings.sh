@@ -91,7 +91,7 @@ append_strv_value() {
 
   helper="$(gsettings_strv_bin)" || return 1
   current="$(gsettings get "$schema" "$key" 2>/dev/null || printf '[]')"
-  new_value="$(CURRENT="$current" "$helper" append "$value")"
+  new_value="$(MWH_CURRENT="$current" "$helper" append "$value")"
   gsettings set "$schema" "$key" "$new_value"
 }
 
@@ -106,7 +106,7 @@ remove_strv_value() {
 
   helper="$(gsettings_strv_bin)" || return 1
   current="$(gsettings get "$schema" "$key" 2>/dev/null || printf '[]')"
-  new_value="$(CURRENT="$current" "$helper" remove "$value")"
+  new_value="$(MWH_CURRENT="$current" "$helper" remove "$value")"
   gsettings set "$schema" "$key" "$new_value"
 }
 

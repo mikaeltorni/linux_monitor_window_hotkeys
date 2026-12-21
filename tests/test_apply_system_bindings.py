@@ -23,8 +23,8 @@ import json
 import os
 import sys
 
-STATE_PATH = os.environ["FAKE_GSETTINGS_STATE"]
-LOG_PATH = os.environ["FAKE_GSETTINGS_LOG"]
+STATE_PATH = os.environ["MWH_FAKE_GSETTINGS_STATE"]
+LOG_PATH = os.environ["MWH_FAKE_GSETTINGS_LOG"]
 
 DEFAULTS = {
     ("org.gnome.desktop.wm.keybindings", "maximize"): "['<Super>Up', '<Alt>F10']",
@@ -115,8 +115,8 @@ def _run_apply_system_bindings(bin_dir: Path, log_path: Path, state_path: Path) 
     print(f"parameters={bin_dir}, log_path={log_path}, state_path={state_path}")
     env = os.environ.copy()
     env["PATH"] = f"{bin_dir}:{env['PATH']}"
-    env["FAKE_GSETTINGS_LOG"] = str(log_path)
-    env["FAKE_GSETTINGS_STATE"] = str(state_path)
+    env["MWH_FAKE_GSETTINGS_LOG"] = str(log_path)
+    env["MWH_FAKE_GSETTINGS_STATE"] = str(state_path)
     proc = subprocess.run(
         ["bash", str(ROOT / "apply-system-bindings.sh")],
         cwd=ROOT,

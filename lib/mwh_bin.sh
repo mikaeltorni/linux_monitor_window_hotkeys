@@ -11,7 +11,7 @@
 # ensure_mwh_bin — Locate or build dist/gsettings-strv; export MWH_BIN.
 ensure_mwh_bin() {
   local build_script bin
-  build_script="${SCRIPT_DIR:-${MONITOR_HOTKEYS_REPO_DIR:?SCRIPT_DIR unset}}/scripts/build_gsettings_strv.sh"
+  build_script="${SCRIPT_DIR:-${MWH_REPO_DIR:?SCRIPT_DIR unset}}/scripts/build_gsettings_strv.sh"
   if [ -n "${MWH_BIN:-}" ] && [ -x "$MWH_BIN" ]; then
     return 0
   fi

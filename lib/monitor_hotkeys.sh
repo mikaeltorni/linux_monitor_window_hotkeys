@@ -38,19 +38,19 @@ GSCHEMA_FILE="org.gnome.shell.extensions.monitor-window-hotkeys.gschema.xml"
 # Directory holding this library; its parent is the repository root that ships
 # the deployable extension bundle (extension.js, metadata.json,
 # apply-system-bindings.sh, gsettings-strv, schemas/).
-MONITOR_HOTKEYS_LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-MONITOR_HOTKEYS_REPO_DIR="$(cd "$MONITOR_HOTKEYS_LIB_DIR/.." && pwd)"
+MWH_LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+MWH_REPO_DIR="$(cd "$MWH_LIB_DIR/.." && pwd)"
 
 # Default "move focused window to monitor N" accelerators. Monitors 1-3 ship a
 # default; the 4th is intentionally blank so the user assigns it. Matches the
 # extension's own schema defaults.
-MONITOR_MOVE_DEFAULTS=(
+MWH_MOVE_DEFAULTS=(
   "1:<Alt><Super>x"
   "2:<Alt><Super>z"
   "3:<Alt><Super>c"
   "4:"
 )
-: "${MONITOR_MOVE_COUNT:=4}"
+: "${MWH_MOVE_COUNT:=4}"
 
 # The interactive press-to-capture engine is provided by the shared framework
 # (isc_capture_hotkey, loaded via isc_load_helpers). Fall back to an environment
@@ -129,13 +129,13 @@ install_monitor_extension_core() {
 
   ensure_mwh_bin || return 1
   install -m 0644 \
-    "$MONITOR_HOTKEYS_REPO_DIR/extension.js" \
-    "$MONITOR_HOTKEYS_REPO_DIR/metadata.json" \
+    "$MWH_REPO_DIR/extension.js" \
+    "$MWH_REPO_DIR/metadata.json" \
     "$ext_dir/"
-  install -m 0755 "$MONITOR_HOTKEYS_REPO_DIR/apply-system-bindings.sh" "$ext_dir/"
+  install -m 0755 "$MWH_REPO_DIR/apply-system-bindings.sh" "$ext_dir/"
   install -m 0755 "$MWH_BIN" "$ext_dir/gsettings-strv"
   rm -f "$ext_dir/gsettings-strv.py"
-  install -m 0644 "$MONITOR_HOTKEYS_REPO_DIR/schemas/$GSCHEMA_FILE" "$ext_dir/schemas/"
+  install -m 0644 "$MWH_REPO_DIR/schemas/$GSCHEMA_FILE" "$ext_dir/schemas/"
 
   if ! need_cmd glib-compile-schemas; then
     install_log_info "glib-compile-schemas missing; installing libglib2.0-bin"
@@ -182,10 +182,10 @@ install_monitor_extension_core() {
 configure_monitor_move_hotkeys() {
   local ext_dir="$TARGET_HOME/.local/share/gnome-shell/extensions/$EXTENSION_ID"
   local schemadir="$ext_dir/schemas" i default accel
-  install_log_info "capturing $MONITOR_MOVE_COUNT monitor-move accelerators"
-  for (( i=1; i<=MONITOR_MOVE_COUNT; i++ )); do
-    default="$(monitor_hotkeys_default_for_index "$i" "${MONITOR_MOVE_DEFAULTS[@]}")"
-    accel="$(isc_capture_hotkey "MONITOR_MOVE_${i}" "$default" "move window to monitor $i")"
+  install_log_info "capturing $MWH_MOVE_COUNT monitor-move accelerators"
+  for (( i=1; i<=MWH_MOVE_COUNT; i++ )); do
+    default="$(monitor_hotkeys_default_for_index "$i" "${MWH_MOVE_DEFAULTS[@]}")"
+    accel="$(isc_capture_hotkey "MWH_MOVE_${i}" "$default" "move window to monitor $i")"
     if [[ -n "$accel" ]]; then
       install_log_info "setting move-active-window-to-monitor-$i to '$accel'"
       run_as_target gsettings --schemadir "$schemadir" set "$SCHEMA_ID" \
@@ -243,6 +243,6 @@ remove_strv_value() {
   helper="$MWH_BIN"
   [ -x "$helper" ] || return 0
   current="$(run_as_target gsettings get "$schema" "$key" 2>/dev/null || printf '[]')"
-  new_value="$(CURRENT="$current" "$helper" remove "$value" 2>/dev/null || printf '%s' "$current")"
+  new_value="$(MWH_CURRENT="$current" "$helper" remove "$value" 2>/dev/null || printf '%s' "$current")"
   run_as_target gsettings set "$schema" "$key" "$new_value" 2>/dev/null || true
 }

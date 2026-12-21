@@ -12,7 +12,7 @@
 #   id|label|default(on/off)|configure_fn|detect_fn|uninstall_fn|section
 #
 # Customize the four "move window to monitor N" accelerators non-interactively
-# with MONITOR_MOVE_1..MONITOR_MOVE_4 (friendly "alt+super+x" syntax); on a
+# with MWH_MOVE_1..MWH_MOVE_4 (friendly "alt+super+x" syntax); on a
 # terminal the installer prompts for each. The half-screen tiling accelerators
 # come from the extension's bundled schema defaults.
 
