@@ -211,6 +211,7 @@ bash install.sh --uninstall monitor_window_hotkeys
 
 ```bash
 cargo test
+bash tests/test_build_target_dir.sh
 python3 -m pytest tests/ -q
 ```
 
