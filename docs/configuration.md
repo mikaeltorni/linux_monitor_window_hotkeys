@@ -66,6 +66,28 @@ user-visible system changes:
 - `org.gnome.shell.extensions.tiling-assistant`: `enable-tiling-popup false`, and its conflicting `tile-*` bindings removed.
 - The extension's own keys are reset to schema defaults, then the captured monitor-move accelerators are written.
 
+## Restore the GNOME settings
+
+Uninstalling leaves the GNOME settings above as they are. These commands put them
+back to your system's defaults. They also discard any changes you made to the same
+settings yourself:
+
+```bash
+for key in minimize maximize unmaximize; do
+  gsettings reset org.gnome.desktop.wm.keybindings "$key"
+done
+gsettings reset org.gnome.desktop.wm.preferences mouse-button-modifier
+gsettings reset org.gnome.desktop.wm.preferences resize-with-right-button
+```
+
+If you use Ubuntu's Tiling Assistant, restore its shortcuts and popup too:
+
+```bash
+for key in tile-maximize tile-top-half tile-bottom-half tile-left-half tile-right-half enable-tiling-popup; do
+  gsettings reset org.gnome.shell.extensions.tiling-assistant "$key"
+done
+```
+
 ## Environment variables and helper
 
 Environment variables owned by this repository (all prefixed `MWH_`). The
@@ -82,13 +104,20 @@ is nothing to overwrite on the target system.
 | `MWH_LOG_DIR` | repo `.log/` | `src/logging.rs` (`env::var("MWH_LOG_DIR")`) | Directory for the helper log; formerly `MONITOR_WINDOW_HOTKEYS_LOG_DIR`. |
 | `MWH_INSTALL_LOG_DIR` | repo `.log/` | `lib/bash_logging.sh` (`${MWH_INSTALL_LOG_DIR:-}`) | Installer log directory. |
 | `MWH_INSTALL_LOG_FILE` | `$MWH_INSTALL_LOG_DIR/install.log` | `lib/bash_logging.sh` (`${MWH_INSTALL_LOG_FILE:-}`) | Installer log file. |
-| `MWH_REPO_DIR` | repo root | `lib/mwh_bin.sh` / `lib/monitor_hotkeys.sh` | Repository checkout used to locate `extension.js`, schemas and the build script. |
-| `MWH_CURRENT` | empty | `src/gsettings_strv.rs` (`env::var("MWH_CURRENT")`), set by `lib/monitor_hotkeys.sh` and `apply-system-bindings.sh` | Existing string-array value passed to the `gsettings-strv` helper. |
 
-`DISABLE_USER_EXTENSIONS` (`on`/`off`) is a stack-shared installer option also
-read by `linux_automatic_window_tiling`, so it is intentionally left unchanged.
-`MWH_FAKE_GSETTINGS_STATE` / `MWH_FAKE_GSETTINGS_LOG` in
-`tests/test_apply_system_bindings.py` are test-only fixtures. The Rust helper
-`gsettings-strv` (built by `scripts/build_gsettings_strv.sh`, deployed next to
-`apply-system-bindings.sh`) edits string-array keys:
-`MWH_CURRENT="['a']" gsettings-strv append|remove <value>`.
+### Shared installer variables
+
+These are read only while the installer runs. None of them is required.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `DISABLE_USER_EXTENSIONS` | `on` | `on` makes sure GNOME allows user extensions; `off` skips the installer's own write of that setting. Any other value is rejected |
+| `ISC_HOTKEY_INTERACTIVE` | `0` | `1` lets you press the shortcuts in a terminal instead of typing them |
+| `TARGET_USER` | current user | Desktop account to install for. With `sudo`, the account that ran `sudo` is used instead |
+| `ISC_CONFIG_NAME` | `default.json` | Selection file in `installation_configs/`; same as `--config` |
+| `ISC_LOG_DIR` | `.log/` in the checkout | Folder for the shared installer log, `installer_components.log` |
+| `ISC_LOG_LEVEL` | `debug` | Least important message to log: `verbose`, `debug`, `info`, `warn` or `error` |
+| `XDG_STATE_HOME` | `~/.local/state` | Records of installed components go to `isc/receipts/` below this folder |
+| `ISC_COMPONENT_LIB_DIR`, `ISC_FUNCTIONS_DIR` | bundled copy | Another copy of the installer support files, for development |
+| `CARGO_HOME`, `RUSTUP_HOME` | Cargo's own defaults | Where your Rust toolchain lives, if it is not in the usual place |
+| `CARGO_TARGET_DIR` | `target/` in the checkout | Folder for Cargo's build files |

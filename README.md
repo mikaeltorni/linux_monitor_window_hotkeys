@@ -82,6 +82,8 @@ git pull && bash install.sh --reconfigure monitor_window_hotkeys
 bash install.sh --uninstall monitor_window_hotkeys
 ```
 
+Uninstalling removes the extension and its shortcuts, but does not give GNOME back the shortcuts and mouse settings the installer changed. To [restore them](docs/configuration.md#restore-the-gnome-settings), run a few reset commands.
+
 After an update, load the new extension code: press `Alt+F2`, type `r` and press Enter on X11, or log out and back in on Wayland.
 
 [Installer commands](docs/installer.md) covers `--all`, `--default`, `--config`, `--export-selection` and the menu keys.
@@ -108,6 +110,7 @@ Each run resets every shortcut of this extension to its default before applying 
 | `MWH_MOVE_2` | `alt+super+z` | Shortcut for monitor 2 |
 | `MWH_MOVE_3` | `alt+super+c` | Shortcut for monitor 3 |
 | `MWH_MOVE_4` | not set | Shortcut for monitor 4 |
+| `MWH_MOVE_5`, `MWH_MOVE_6` | not set | Shortcuts for monitors 5 and 6; also set `MWH_MOVE_COUNT=6` |
 | `MWH_MOVE_COUNT` | `4` | How many monitor shortcuts to set, up to 6 |
 | `DISABLE_USER_EXTENSIONS` | `on` | `off` leaves GNOME's global extension switch unchanged |
 | `ISC_HOTKEY_INTERACTIVE` | `0` | `1` asks you to press each shortcut |
@@ -130,6 +133,9 @@ See the [D-Bus interface](docs/dbus.md) for all methods, including acting on a s
 
 - **Shortcuts do nothing after installing:** log out and back in, then run `gnome-extensions info monitor-window-hotkeys@local`. It should be enabled and active.
 - **The installer says the bindings were not applied:** log out and back in, then run the installer again.
+- **The installer reports that `glib-compile-schemas` is missing:** run `sudo apt install libglib2.0-bin`, then run the installer again.
+- **The installer cannot build the helper:** install a current Rust toolchain with [rustup](https://rustup.rs/), or Docker or Podman, then run the installer again.
+- **Minimize, maximize or tiling shortcuts are still missing after uninstalling:** [restore the GNOME settings](docs/configuration.md#restore-the-gnome-settings).
 - **A custom monitor shortcut was reset:** a later install without your variable restores the default. Set the variable each time you reinstall.
 
 ## GNOME monitor and tiling shortcuts FAQ
@@ -155,6 +161,8 @@ Yes, it installs on both. The difference is how you load new extension code: res
 Run `bash install.sh --detect` from the checkout. It reports whether `monitor_window_hotkeys` is installed.
 
 ## Related GNOME window and workspace projects
+
+All of these are optional; this extension works without them.
 
 - [Ubuntu Hotkeys Setup](https://github.com/mikaeltorni/linux_hotkey_setup): numbered workspace shortcuts and mouse tiling
 - [Linux Hotkey Window Tools](https://github.com/mikaeltorni/linux_hotkey_window_tools): move and resize windows with the pointer
