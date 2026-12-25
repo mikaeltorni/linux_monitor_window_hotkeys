@@ -22,7 +22,10 @@ This repository installs and runs **standalone**.
 ```bash
 cargo test
 bash tests/test_build_target_dir.sh
-python3 -m pytest tests/ -q
+node tests/test_send_mode.js
+node tests/test_window_action.js
+python3 tests/check_standalone_support.py
+python3 tests/check_selection_export_stream.py
 ```
 
 ## Layout
