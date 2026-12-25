@@ -56,7 +56,7 @@ list with defaults:
 
 ## GNOME settings the installer changes
 
-`apply-system-bindings.sh` (deployed next to the extension) makes these
+`gsettings-strv apply-system-bindings` (the helper is deployed next to the extension) makes these
 user-visible system changes:
 
 - `org.gnome.shell enabled-extensions`: adds `monitor-window-hotkeys@local` **and** `tiling-assistant@ubuntu.com`.

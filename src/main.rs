@@ -1,13 +1,17 @@
-//! `gsettings-strv` — installer-facing GSettings string-array helper.
-//!
-//! ```text
-//! MWH_CURRENT="['a']" gsettings-strv append monitor-window-hotkeys@local
-//! MWH_CURRENT="['a', 'x']" gsettings-strv remove x
-//! ```
+//! `gsettings-strv` — applies the extension's GNOME settings for the installer.
 
+mod bindings;
+mod cli;
+mod gsettings;
 mod gsettings_strv;
 mod logging;
 
+/// Run the command-line interface and exit with its status.
+///
+/// Parameters: none.
+///
+/// Returns: never; the process exits.
 fn main() {
-    std::process::exit(gsettings_strv::run_cli());
+    eprintln!("parameters=none");
+    std::process::exit(cli::run_cli());
 }

@@ -22,7 +22,10 @@ This repository installs and runs **standalone**.
 ```bash
 cargo test
 bash tests/test_build_target_dir.sh
-python3 -m pytest tests/ -q
+node tests/test_send_mode.js
+node tests/test_window_action.js
+python3 tests/check_standalone_support.py
+python3 tests/check_selection_export_stream.py
 ```
 
 ## Layout
@@ -32,8 +35,7 @@ python3 -m pytest tests/ -q
 ├── install.sh                         # standalone installer entry point
 ├── extension.js                       # GNOME Shell extension (monitor-move + tiling + D-Bus)
 ├── metadata.json
-├── apply-system-bindings.sh           # deployed: reset keys, drop conflicts, enable
-├── src/                               # Rust gsettings-strv helper (built to dist/)
+├── src/                               # Rust gsettings-strv helper: applies GNOME settings (built to dist/, deployed)
 ├── schemas/…monitor-window-hotkeys.gschema.xml
 ├── lib/
 │   ├── bash_logging.sh                # centralized best-effort install logging
