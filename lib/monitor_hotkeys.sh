@@ -11,7 +11,7 @@
 # accelerators.
 #
 # The extension's half-screen tiling accelerators come from the bundled schema
-# defaults (applied by apply-system-bindings.sh); only the monitor-move
+# defaults (applied by apply-system-bindings); only the monitor-move
 # accelerators are interactively customizable, matching the feature's prior home
 # in linux_hotkey_setup.
 #
@@ -32,12 +32,11 @@
 : "${TARGET_HOME:=$(getent passwd "$TARGET_USER" | cut -d: -f6)}"
 
 EXTENSION_ID="monitor-window-hotkeys@local"
-SCHEMA_ID="org.gnome.shell.extensions.monitor-window-hotkeys"
 GSCHEMA_FILE="org.gnome.shell.extensions.monitor-window-hotkeys.gschema.xml"
 
 # Directory holding this library; its parent is the repository root that ships
 # the deployable extension bundle (extension.js, metadata.json,
-# apply-system-bindings.sh, gsettings-strv, schemas/).
+# gsettings-strv, schemas/).
 MWH_LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 MWH_REPO_DIR="$(cd "$MWH_LIB_DIR/.." && pwd)"
 
@@ -132,9 +131,9 @@ install_monitor_extension_core() {
     "$MWH_REPO_DIR/extension.js" \
     "$MWH_REPO_DIR/metadata.json" \
     "$ext_dir/"
-  install -m 0755 "$MWH_REPO_DIR/apply-system-bindings.sh" "$ext_dir/"
   install -m 0755 "$MWH_BIN" "$ext_dir/gsettings-strv"
-  rm -f "$ext_dir/gsettings-strv.py"
+  # Files that older versions deployed.
+  rm -f "$ext_dir/gsettings-strv.py" "$ext_dir/apply-system-bindings.sh"
   install -m 0644 "$MWH_REPO_DIR/schemas/$GSCHEMA_FILE" "$ext_dir/schemas/"
 
   if ! need_cmd glib-compile-schemas; then
@@ -148,14 +147,14 @@ install_monitor_extension_core() {
     chown -R "$TARGET_USER:$TARGET_USER" "$ext_dir"
   fi
 
-  # apply-system-bindings.sh resets the extension's keys to schema defaults,
+  # apply-system-bindings resets the extension's keys to schema defaults,
   # removes conflicting GNOME WM / Tiling Assistant bindings, sets the Super
   # mouse-button modifier, and enables the extension. A failure here is
   # non-fatal: the files are in place and re-running (or the next login) applies
   # them, so the installer must not abort the wider setup chain.
-  if ! run_as_target "$ext_dir/apply-system-bindings.sh"; then
-    install_log_warn "apply-system-bindings.sh failed; extension files are installed but bindings were not applied"
-    msg "WARNING: apply-system-bindings.sh failed; log out and back in, then re-run the installer."
+  if ! run_as_target "$ext_dir/gsettings-strv" apply-system-bindings "$ext_dir"; then
+    install_log_warn "apply-system-bindings failed; extension files are installed but bindings were not applied"
+    msg "WARNING: apply-system-bindings failed; log out and back in, then re-run the installer."
     return 0
   fi
 
@@ -167,7 +166,7 @@ install_monitor_extension_core() {
   fi
   # Best-effort in-place enable, dispatched detached and time-boxed so a slow or
   # unresponsive GNOME Shell D-Bus call can never block the installer. The
-  # extension is already persisted in enabled-extensions by apply-system-bindings.sh
+  # extension is already persisted in enabled-extensions by apply-system-bindings
   # (a live Shell auto-loads it; otherwise it activates on next login).
   run_as_target sh -c 'timeout 5 gnome-extensions enable "$1" >/dev/null 2>&1 </dev/null &' _ "$EXTENSION_ID" || true
   install_log_info "extension core installed"
@@ -176,25 +175,19 @@ install_monitor_extension_core() {
 # Capture an accelerator for each of the four "move window to monitor N" actions
 # (defaults shown; the 4th is blank) and write the captured accelerators onto the
 # extension's own schema keys, using the installed schema directory so the keys
-# resolve before GNOME reloads. Runs after apply-system-bindings.sh has reset
+# resolve before GNOME reloads. Runs after apply-system-bindings has reset
 # those keys to their defaults.
 # Arguments: none. Returns: 0.
 configure_monitor_move_hotkeys() {
   local ext_dir="$TARGET_HOME/.local/share/gnome-shell/extensions/$EXTENSION_ID"
-  local schemadir="$ext_dir/schemas" i default accel
+  local i default accel
   install_log_info "capturing $MWH_MOVE_COUNT monitor-move accelerators"
   for (( i=1; i<=MWH_MOVE_COUNT; i++ )); do
     default="$(monitor_hotkeys_default_for_index "$i" "${MWH_MOVE_DEFAULTS[@]}")"
     accel="$(isc_capture_hotkey "MWH_MOVE_${i}" "$default" "move window to monitor $i")"
-    if [[ -n "$accel" ]]; then
-      install_log_info "setting move-active-window-to-monitor-$i to '$accel'"
-      run_as_target gsettings --schemadir "$schemadir" set "$SCHEMA_ID" \
-        "move-active-window-to-monitor-$i" "['${accel//\'/\\\'}']" 2>/dev/null || true
-    else
-      install_log_info "clearing move-active-window-to-monitor-$i (no accelerator)"
-      run_as_target gsettings --schemadir "$schemadir" set "$SCHEMA_ID" \
-        "move-active-window-to-monitor-$i" "[]" 2>/dev/null || true
-    fi
+    install_log_info "setting move-active-window-to-monitor-$i to '$accel'"
+    run_as_target "$ext_dir/gsettings-strv" set-monitor-move "$ext_dir/schemas" "$i" "$accel" ||
+      install_log_warn "could not set move-active-window-to-monitor-$i"
   done
 }
 
@@ -227,22 +220,10 @@ uninstall_monitor_window_hotkeys() {
     install_log_error "uninstall_monitor_window_hotkeys: invalid DISABLE_USER_EXTENSIONS value '$DISABLE_USER_EXTENSIONS'"
     return 2
   fi
-  remove_strv_value org.gnome.shell enabled-extensions "$EXTENSION_ID"
+  if ! ensure_mwh_bin || ! run_as_target "$MWH_BIN" remove-enabled-extension; then
+    install_log_warn "could not remove $EXTENSION_ID from enabled-extensions"
+  fi
   run_as_target sh -c 'timeout 5 gnome-extensions disable "$1" >/dev/null 2>&1 </dev/null &' _ "$EXTENSION_ID" || true
   rm -rf "$ext_dir"
   install_log_info "extension $EXTENSION_ID removed"
-}
-
-# Drop a value from a gsettings string-array key, keeping re-runs idempotent.
-# Uses the Rust gsettings-strv helper when present, otherwise falls back
-# to leaving the array untouched (best-effort).
-# Arguments: $1 - schema; $2 - key; $3 - value to remove. Returns: 0.
-remove_strv_value() {
-  local schema="$1" key="$2" value="$3" current new_value helper
-  ensure_mwh_bin || return 0
-  helper="$MWH_BIN"
-  [ -x "$helper" ] || return 0
-  current="$(run_as_target gsettings get "$schema" "$key" 2>/dev/null || printf '[]')"
-  new_value="$(MWH_CURRENT="$current" "$helper" remove "$value" 2>/dev/null || printf '%s' "$current")"
-  run_as_target gsettings set "$schema" "$key" "$new_value" 2>/dev/null || true
 }

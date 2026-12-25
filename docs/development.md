@@ -32,8 +32,7 @@ python3 -m pytest tests/ -q
 ├── install.sh                         # standalone installer entry point
 ├── extension.js                       # GNOME Shell extension (monitor-move + tiling + D-Bus)
 ├── metadata.json
-├── apply-system-bindings.sh           # deployed: reset keys, drop conflicts, enable
-├── src/                               # Rust gsettings-strv helper (built to dist/)
+├── src/                               # Rust gsettings-strv helper: applies GNOME settings (built to dist/, deployed)
 ├── schemas/…monitor-window-hotkeys.gschema.xml
 ├── lib/
 │   ├── bash_logging.sh                # centralized best-effort install logging

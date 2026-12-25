@@ -88,11 +88,3 @@ def test_workspace_send_mode_is_present():
     assert 'name="send-mode-workspace-bindings"' in schema
     for n in range(1, 9):
         assert f'name="send-active-window-to-workspace-{n}"' in schema
-
-
-def test_apply_bindings_references_deployed_strv_helper():
-    apply = (ROOT / "apply-system-bindings.sh").read_text(encoding="utf-8")
-    assert "gsettings-strv.py" not in apply
-    assert "gsettings_strv_bin" in apply
-    assert (ROOT / "src" / "gsettings_strv.rs").is_file()
-    assert (ROOT / "scripts" / "build_gsettings_strv.sh").is_file()

@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
-# mwh_bin.sh — Resolve and invoke the gsettings-strv Rust helper.
+# mwh_bin.sh — Locate or build the gsettings-strv Rust helper.
 #
 # Sourced by install.sh after SCRIPT_DIR is set. Builds the binary on demand
 # via scripts/build_gsettings_strv.sh.
 #
-# Public functions:
+# Public function:
 #   ensure_mwh_bin  — build/locate dist/gsettings-strv; sets MWH_BIN
-#   mwh_bin         — ensure_mwh_bin then run it with "$@"
 
 # ensure_mwh_bin — Locate or build dist/gsettings-strv; export MWH_BIN.
 ensure_mwh_bin() {
@@ -26,10 +25,4 @@ ensure_mwh_bin() {
   bin="$(bash "$build_script" --print)" || return 1
   MWH_BIN="$bin"
   export MWH_BIN
-}
-
-# mwh_bin — Run the helper CLI.
-mwh_bin() {
-  ensure_mwh_bin || return 1
-  "$MWH_BIN" "$@"
 }
