@@ -44,7 +44,11 @@ while [ $# -gt 0 ]; do
   esac
 done
 
+# Build and install the helper with local Cargo.
+# Parameters: none.
+# Returns: zero on success or nonzero on failure.
 build_with_cargo() {
+  printf "build_with_cargo: parameters=none\n" >&2
   log "Building with local cargo…"
   (
     cd "$REPO_ROOT"
@@ -52,12 +56,20 @@ build_with_cargo() {
     mkdir -p "$DIST_DIR"
     install -m 0755 "${CARGO_TARGET_DIR:-target}/release/gsettings-strv" "$DIST_BIN"
   )
+  local status=$?
+  printf "build_with_cargo: return=%s\n" "$status" >&2
+  return "$status"
 }
 
+# Build and install the helper using a container engine.
+# Parameters: none.
+# Returns: zero on success or nonzero on failure.
 build_with_container() {
+  printf "build_with_container: parameters=none\n" >&2
   local engine
   engine="$(container_engine)" || {
     log "Neither docker nor podman is available for containerized build."
+    printf "build_with_container: return=1\n" >&2
     return 1
   }
   log "Building with $engine ($RUST_IMAGE)…"
@@ -71,9 +83,16 @@ build_with_container() {
     "$RUST_IMAGE" \
     cargo build --release --locked --bin gsettings-strv
   install -m 0755 "$TARGET_BIN" "$DIST_BIN"
+  local status=$?
+  printf "build_with_container: return=%s\n" "$status" >&2
+  return "$status"
 }
 
+# Select the build method and report the installed helper.
+# Parameters: none.
+# Returns: zero on success or nonzero on failure.
 main() {
+  printf "main: parameters=none\n" >&2
   if ensure_cargo_on_path; then
     build_with_cargo
   elif dist_is_fresh; then
@@ -106,6 +125,9 @@ main() {
   else
     log "Ready: $DIST_BIN"
   fi
+  local status=$?
+  printf "main: return=%s\n" "$status" >&2
+  return "$status"
 }
 
 main "$@"
