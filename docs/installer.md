@@ -11,8 +11,8 @@ its schema, applies its system bindings (removing conflicting GNOME WM / Tiling
 Assistant defaults and setting the `<Super>` mouse-button modifier), and enables
 the extension. Supports both X11 and Wayland; it does not skip X11.
 
-If GNOME Shell has not picked up edited extension code, use the sanctioned
-X11 `Alt+F2 r` reload, or log out and back in on Wayland.
+Log out and back in to load updated extension code. On X11, you can also use
+the [audible reload helper](../README.md) if it is installed.
 
 ## Component contract
 

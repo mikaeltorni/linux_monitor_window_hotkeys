@@ -84,7 +84,7 @@ bash install.sh --uninstall monitor_window_hotkeys
 
 Uninstalling removes the extension and its shortcuts, but does not give GNOME back the shortcuts and mouse settings the installer changed. To [restore them](docs/configuration.md#restore-the-gnome-settings), run a few reset commands.
 
-After an update, load the new extension code: press `Alt+F2`, type `r` and press Enter on X11, or log out and back in on Wayland.
+After an update, log out and back in to load the new extension code. On X11, if you have the managed reload helper installed, you can run `"$HOME/.local/bin/gnome-shell-reload"` instead. It plays two short beeps and one long beep before restarting GNOME Shell in place.
 
 [Installer commands](docs/installer.md) covers `--all`, `--default`, `--config`, `--export-selection` and the menu keys.
 
@@ -154,7 +154,7 @@ Call the D-Bus method for the half you want, such as `TileLeftHalf`. [Ubuntu Hot
 
 ### Does the installer support X11 and Wayland?
 
-Yes, it installs on both. The difference is how you load new extension code: restart the shell with `Alt+F2`, `r` on X11, or log out and back in on Wayland.
+Yes. The installer supports both X11 and Wayland.
 
 ### How do I check the installed component?
 
