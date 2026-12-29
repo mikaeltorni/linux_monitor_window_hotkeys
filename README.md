@@ -134,7 +134,7 @@ See the [D-Bus interface](docs/dbus.md) for all methods, including acting on a s
 - **Shortcuts do nothing after installing:** log out and back in, then run `gnome-extensions info monitor-window-hotkeys@local`. It should be enabled and active.
 - **The installer says the bindings were not applied:** log out and back in, then run the installer again.
 - **The installer reports that `glib-compile-schemas` is missing:** run `sudo apt install libglib2.0-bin`, then run the installer again.
-- **The installer cannot build the helper:** install a current Rust toolchain with [rustup](https://rustup.rs/), or Docker or Podman, then run the installer again.
+- **The installer cannot build the helper:** install a current Rust toolchain with [rustup](https://rustup.rs/), or Docker or Podman, then run the installer again. A failed container build or copy leaves the previous helper in place and causes the build script to exit with an error. The build script can reuse a fresh release from `target/release` only when both Cargo and a container engine are unavailable.
 - **Minimize, maximize or tiling shortcuts are still missing after uninstalling:** [restore the GNOME settings](docs/configuration.md#restore-the-gnome-settings).
 - **A custom monitor shortcut was reset:** a later install without your variable restores the default. Set the variable each time you reinstall.
 
