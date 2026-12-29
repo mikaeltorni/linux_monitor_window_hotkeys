@@ -7,6 +7,7 @@
 #   2. Existing fresh dist/gsettings-strv only when cargo is unavailable and sources
 #      are not newer than the binary (offline / no-toolchain fallback).
 #   3. Docker/Podman rust:1.99.1-bookworm image when cargo is missing.
+#   4. Fresh target/release output only when no engine is available.
 #
 # Usage:
 #   bash scripts/build_gsettings_strv.sh           # build into dist/gsettings-strv
@@ -44,6 +45,20 @@ while [ $# -gt 0 ]; do
   esac
 done
 
+# Replace the installed executable only after a complete copy.
+# Parameters: $1 - release executable.
+# Returns: zero after publication or nonzero on failure.
+publish_binary() (
+  printf 'publish_binary: source=%s\n' "$1" >&2
+  mkdir -p "$DIST_DIR"
+  local staged
+  staged="$(mktemp "$DIST_DIR/.gsettings-strv.XXXXXXXX")"
+  trap 'rm -f -- "$staged"' EXIT
+  install -m 0755 "$1" "$staged"
+  mv -fT -- "$staged" "$DIST_BIN"
+  printf 'publish_binary: return=0\n' >&2
+)
+
 # Build and install the helper with local Cargo.
 # Parameters: none.
 # Returns: zero on success or nonzero on failure.
@@ -52,9 +67,8 @@ build_with_cargo() {
   log "Building with local cargo…"
   (
     cd "$REPO_ROOT"
-    cargo build --release --locked --bin gsettings-strv
-    mkdir -p "$DIST_DIR"
-    install -m 0755 "${CARGO_TARGET_DIR:-target}/release/gsettings-strv" "$DIST_BIN"
+    cargo build --release --locked --bin gsettings-strv >&2
+    publish_binary "${CARGO_TARGET_DIR:-target}/release/gsettings-strv"
   )
   local status=$?
   printf "build_with_cargo: return=%s\n" "$status" >&2
@@ -62,16 +76,11 @@ build_with_cargo() {
 }
 
 # Build and install the helper using a container engine.
-# Parameters: none.
-# Returns: zero on success or nonzero on failure.
+# Parameters: $1 - selected container engine.
+# Returns: zero after a successful build and installation or nonzero on failure.
 build_with_container() {
-  printf "build_with_container: parameters=none\n" >&2
-  local engine
-  engine="$(container_engine)" || {
-    log "Neither docker nor podman is available for containerized build."
-    printf "build_with_container: return=1\n" >&2
-    return 1
-  }
+  printf 'build_with_container: engine=%s\n' "$1" >&2
+  local engine="$1"
   log "Building with $engine ($RUST_IMAGE)…"
   mkdir -p "$DIST_DIR" "$REPO_ROOT/target"
   "$engine" run --rm \
@@ -81,8 +90,8 @@ build_with_container() {
     -v "$REPO_ROOT:/src:rw" \
     -w /src \
     "$RUST_IMAGE" \
-    cargo build --release --locked --bin gsettings-strv
-  install -m 0755 "$TARGET_BIN" "$DIST_BIN"
+    cargo build --release --locked --bin gsettings-strv >&2
+  publish_binary "$TARGET_BIN"
   local status=$?
   printf "build_with_container: return=%s\n" "$status" >&2
   return "$status"
@@ -93,21 +102,21 @@ build_with_container() {
 # Returns: zero on success or nonzero on failure.
 main() {
   printf "main: parameters=none\n" >&2
+  local engine newer
   if ensure_cargo_on_path; then
     build_with_cargo
   elif dist_is_fresh; then
     log "Using existing $DIST_BIN (cargo unavailable; sources not newer)"
-  elif build_with_container; then
-    :
+  elif engine="$(container_engine)"; then
+    build_with_container "$engine"
   elif have_binary "$TARGET_BIN"; then
-    if find "$REPO_ROOT/src" "$REPO_ROOT/Cargo.toml" "$REPO_ROOT/Cargo.lock" \
-         -type f -newer "$TARGET_BIN" 2>/dev/null | head -1 | grep -q .; then
-      log "Cannot promote stale $TARGET_BIN (sources are newer; install cargo or docker/podman)."
+    if ! newer="$(find "$REPO_ROOT/src" "$REPO_ROOT/Cargo.toml" "$REPO_ROOT/Cargo.lock" \
+         -type f -newer "$TARGET_BIN" -print -quit)" || [[ -n "$newer" ]]; then
+      log "Cannot verify a fresh $TARGET_BIN (install cargo or docker/podman)."
       exit 1
     fi
     log "WARNING: promoting existing $TARGET_BIN without rebuild (no cargo/container)"
-    mkdir -p "$DIST_DIR"
-    install -m 0755 "$TARGET_BIN" "$DIST_BIN"
+    publish_binary "$TARGET_BIN"
   else
     log "Cannot build gsettings-strv: install cargo (rustup or apt install cargo) or docker/podman."
     exit 1
