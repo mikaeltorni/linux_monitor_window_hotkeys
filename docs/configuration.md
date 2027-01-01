@@ -25,8 +25,8 @@ defaults.
 | Tile right half | `Super+Right` |
 
 Among arrow keys, `Super+Up` and `Super+Down` tile by default (top and bottom
-halves), and `Super+Left` and `Super+Right` tile to the left and right halves. `Ctrl+Super+Right` remains
-available to Agent Command Center for terminal selection. The Ctrl+Back mouse
+halves), and `Super+Left` and `Super+Right` tile to the left and right halves.
+Agent Command Center uses `Shift+Super+arrows` for terminal selection. The Ctrl+Back mouse
 tiler in `linux_hotkey_setup` can also trigger right-half tiling via D-Bus.
 
 Half-tiling also works from a maximized window. The extension restores it

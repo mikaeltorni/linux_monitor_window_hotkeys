@@ -46,7 +46,7 @@ Log out and back in once so GNOME loads the extension.
 | Send the window to workspace 1–8 without switching | `Ctrl+Shift+Super` plus `Z`, `X`, `C`, `A`, `Q`, `W`, `E` or `R` |
 | Send a window you click to a workspace (send-mode) | Hold `Super+U`, hold the workspace key, then right-click the window |
 
-Tiling also works from a maximized window and keeps the panel visible.
+Tiling also works from a maximized window and keeps the panel visible. With Agent Command Center installed, add `Shift` to `Super+arrow` to focus a neighboring terminal.
 
 To make room for these shortcuts, the installer removes the conflicting GNOME and Tiling Assistant shortcuts for minimizing, maximizing, restoring and tiling. It also sets `Super` as the key for moving and resizing windows with the mouse. [Every GNOME setting that changes](docs/configuration.md#gnome-settings-the-installer-changes) is listed in the reference.
 
